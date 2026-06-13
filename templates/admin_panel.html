@@ -1,0 +1,173 @@
+{% extends "base.html" %}
+{% block title %}Admin panel - Do'kon{% endblock %}
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-md-2 p-0">
+            <div class="sidebar p-3">
+                <h6 class="text-uppercase small fw-bold mb-3 px-2" style="color: var(--muted); letter-spacing: 1px;">Admin panel</h6>
+                <nav class="nav flex-column">
+                    <a class="nav-link active" href="#" data-page="dashboard"><i class="bi bi-speedometer2"></i> Dashboard</a>
+                    <a class="nav-link" href="#" data-page="products"><i class="bi bi-box"></i> Mahsulotlar</a>
+                    <a class="nav-link" href="#" data-page="users"><i class="bi bi-people"></i> Foydalanuvchilar</a>
+                    <a class="nav-link" href="#" data-page="categories"><i class="bi bi-tags"></i> Kategoriyalar</a>
+                </nav>
+            </div>
+        </div>
+        <div class="col-md-10 p-4" id="adminContent">
+            <div class="text-center py-5">
+                <div class="spinner-border" style="color: var(--accent);" role="status"></div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+let currentPage = 'dashboard';
+
+function loadPage(page) {
+    currentPage = page;
+    document.querySelectorAll('.sidebar .nav-link').forEach(l => l.classList.remove('active'));
+    document.querySelector(`.sidebar .nav-link[data-page="${page}"]`)?.classList.add('active');
+    const c = document.getElementById('adminContent');
+    if (page === 'dashboard') loadDashboard();
+    else if (page === 'products') loadAdminProducts();
+    else if (page === 'users') loadAdminUsers();
+    else if (page === 'categories') loadCategories();
+}
+
+async function loadDashboard() {
+    try {
+        const data = await api('/admin/stats');
+        const c = document.getElementById('adminContent');
+        c.innerHTML = `<h3 class="mb-4 fw-bold"><i class="bi bi-speedometer2" style="color: var(--accent);"></i> Dashboard</h3>
+        <div class="row g-4">
+            <div class="col-md-4"><div class="stat-card p-4"><i class="bi bi-box display-4 mb-2" style="color: var(--accent);"></i><h3>${data.product_count}</h3><p>Mahsulotlar</p></div></div>
+            <div class="col-md-4"><div class="stat-card p-4"><i class="bi bi-people display-4 mb-2" style="color: var(--accent);"></i><h3>${data.user_count}</h3><p>Foydalanuvchilar</p></div></div>
+            <div class="col-md-4"><div class="stat-card p-4"><i class="bi bi-box-seam display-4 mb-2" style="color: var(--accent);"></i><h3>${data.order_count}</h3><p>Buyurtmalar</p></div></div>
+        </div>
+        <h4 class="mt-4 fw-bold">Kategoriyalar</h4>
+        <div class="d-flex flex-wrap gap-2">${(data.categories || []).map(c => `<span class="badge px-3 py-2" style="background: rgba(202,138,4,.1); color: var(--accent); font-weight: 500; font-size: .9rem;">${c.name}</span>`).join('') || '<span class="text-secondary">Kategoriya yo\'q</span>'}</div>`;
+    } catch (err) { showToast(err.message, 'danger'); }
+}
+
+async function loadAdminProducts() {
+    try {
+        const data = await api('/admin/products');
+        let html = `<div class="d-flex justify-content-between align-items-center mb-4"><h3 class="fw-bold mb-0"><i class="bi bi-box" style="color: var(--accent);"></i> Mahsulotlar</h3>
+        <button class="btn btn-primary" onclick="showProductForm()"><i class="bi bi-plus-lg"></i> Qo'shish</button></div>
+        <div class="card p-0"><div class="table-responsive"><table class="table table-hover mb-0"><thead><tr><th style="padding-left:1.5rem;">ID</th><th>Nomi</th><th>Narxi</th><th>Stock</th><th>Kategoriya</th><th style="padding-right:1.5rem;"></th></tr></thead><tbody>`;
+        (data.products || []).forEach(p => {
+            html += `<tr><td style="padding-left:1.5rem;">${p.id}</td><td><strong>${p.name}</strong></td><td style="color: var(--accent); font-weight: 600;">${Number(p.price).toLocaleString()} so'm</td><td><span class="badge" style="background: ${p.stock > 0 ? 'rgba(5,150,105,.12)' : 'rgba(220,38,38,.12)'}; color: ${p.stock > 0 ? '#059669' : '#dc2626'}; font-weight: 500;">${p.stock}</span></td><td>${p.category_name || '<span class="text-secondary">—</span>'}</td>
+            <td style="padding-right:1.5rem;"><button class="btn btn-sm btn-outline-primary me-1" onclick="showProductForm(${p.id})" style="border-radius:8px;"><i class="bi bi-pencil"></i></button>
+            <button class="btn btn-sm btn-outline-danger" onclick="deleteProduct(${p.id})" style="border-radius:8px;"><i class="bi bi-trash"></i></button></td></tr>`;
+        });
+        html += '</tbody></table></div></div>';
+        document.getElementById('adminContent').innerHTML = html;
+    } catch (err) { showToast(err.message, 'danger'); }
+}
+
+async function showProductForm(id) {
+    const c = document.getElementById('adminContent');
+    c.innerHTML = `<div class="card p-4 col-md-6 mx-auto"><h3 class="fw-bold mb-4">${id ? 'Mahsulotni tahrirlash' : 'Yangi mahsulot qo\'shish'}</h3>
+    <form id="productForm">
+        <div class="mb-3"><label class="form-label">Nomi</label><input type="text" class="form-control" name="name" id="pf_name" required></div>
+        <div class="mb-3"><label class="form-label">Narxi</label><input type="number" class="form-control" name="price" id="pf_price" required></div>
+        <div class="row mb-3"><div class="col"><label class="form-label">Stock</label><input type="number" class="form-control" name="stock" id="pf_stock"></div>
+        <div class="col"><label class="form-label">Kategoriya ID</label><input type="number" class="form-control" name="category_id" id="pf_cat"></div></div>
+        <div class="mb-3"><label class="form-label">Rasm URL</label><input type="text" class="form-control" name="image" id="pf_img" placeholder="https://..."></div>
+        <div class="mb-3"><label class="form-label">Ta'rif</label><textarea class="form-control" name="description" id="pf_desc" rows="3"></textarea></div>
+        <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-primary flex-grow-1">${id ? 'Yangilash' : 'Qo\'shish'}</button>
+            <button type="button" class="btn btn-outline-secondary" onclick="loadAdminProducts()">Bekor qilish</button>
+        </div>
+    </form></div>`;
+    if (id) {
+        try {
+            const data = await api('/admin/products');
+            const p = (data.products || []).find(x => x.id === id);
+            if (p) {
+                document.getElementById('pf_name').value = p.name;
+                document.getElementById('pf_price').value = p.price;
+                document.getElementById('pf_stock').value = p.stock;
+                document.getElementById('pf_cat').value = p.category_id || '';
+                document.getElementById('pf_img').value = p.image || '';
+                document.getElementById('pf_desc').value = p.description || '';
+            }
+        } catch (err) { showToast(err.message, 'danger'); }
+    }
+    document.getElementById('productForm').addEventListener('submit', async e => {
+        e.preventDefault();
+        const fd = Object.fromEntries(new FormData(e.target));
+        Object.keys(fd).forEach(k => {
+            if (fd[k] === '') delete fd[k];
+            else if (['price','stock','category_id'].includes(k)) { fd[k] = Number(fd[k]); if (fd[k] === 0 || isNaN(fd[k])) delete fd[k]; }
+        });
+        try {
+            if (id) { await api('/admin/products/edit/' + id, 'PUT', fd); showToast('Yangilandi!'); }
+            else { await api('/admin/products', 'POST', fd); showToast('Qo\'shildi!'); }
+            loadAdminProducts();
+        } catch (err) { showToast(err.message, 'danger'); }
+    });
+}
+
+async function deleteProduct(id) {
+    if (!confirm('O\'chirishni tasdiqlaysizmi?')) return;
+    try { await api('/admin/products/delete/' + id, 'DELETE'); showToast('O\'chirildi'); loadAdminProducts(); } catch (err) { showToast(err.message, 'danger'); }
+}
+
+async function loadAdminUsers() {
+    try {
+        const data = await api('/admin/users');
+        let html = `<h3 class="fw-bold mb-4"><i class="bi bi-people" style="color: var(--accent);"></i> Foydalanuvchilar</h3>
+        <div class="card p-0"><div class="table-responsive"><table class="table table-hover mb-0"><thead><tr><th style="padding-left:1.5rem;">ID</th><th>Username</th><th>Email</th><th>Rol</th><th>Ism</th><th style="padding-right:1.5rem;"></th></tr></thead><tbody>`;
+        (data.users || []).forEach(u => {
+            const roleColors = {'admin':'danger', 'manager':'warning', 'user':'info'};
+            html += `<tr><td style="padding-left:1.5rem;">${u.id}</td><td><strong>${u.username}</strong></td><td>${u.email}</td><td><span class="badge bg-${roleColors[u.role] || 'secondary'} px-3 py-2" style="font-weight: 500;">${u.role}</span></td><td>${u.full_name || '<span class="text-secondary">—</span>'}</td>
+            <td style="padding-right:1.5rem;"><button class="btn btn-sm btn-outline-primary me-1" onclick="editUser(${u.id})" style="border-radius:8px;"><i class="bi bi-pencil"></i></button>
+            <button class="btn btn-sm btn-outline-danger" onclick="deleteUser(${u.id})" style="border-radius:8px;"><i class="bi bi-trash"></i></button></td></tr>`;
+        });
+        html += '</tbody></table></div></div>';
+        document.getElementById('adminContent').innerHTML = html;
+    } catch (err) { showToast(err.message, 'danger'); }
+}
+
+async function editUser(id) {
+    const role = prompt('Yangi rol (admin/manager/user):');
+    if (!role || !['admin','manager','user'].includes(role)) return;
+    try { await api('/admin/users/edit/' + id, 'PUT', { role }); showToast('Yangilandi!'); loadAdminUsers(); } catch (err) { showToast(err.message, 'danger'); }
+}
+
+async function deleteUser(id) {
+    if (!confirm('O\'chirishni tasdiqlaysizmi?')) return;
+    try { await api('/admin/users/delete/' + id, 'DELETE'); showToast('O\'chirildi'); loadAdminUsers(); } catch (err) { showToast(err.message, 'danger'); }
+}
+
+async function loadCategories() {
+    try {
+        const data = await api('/admin/categories');
+        let html = `<div class="d-flex justify-content-between align-items-center mb-4"><h3 class="fw-bold mb-0"><i class="bi bi-tags" style="color: var(--accent);"></i> Kategoriyalar</h3>
+        <button class="btn btn-primary" onclick="addCategory()"><i class="bi bi-plus-lg"></i> Qo'shish</button></div>
+        <div class="row g-3">`;
+        (data.categories || []).forEach(c => {
+            html += `<div class="col-md-4"><div class="card p-4"><h5 class="fw-bold">${c.name}</h5><p class="text-secondary mb-0 small">${c.description || 'Ta\'rif mavjud emas'}</p></div></div>`;
+        });
+        html += '</div>';
+        document.getElementById('adminContent').innerHTML = html;
+    } catch (err) { showToast(err.message, 'danger'); }
+}
+
+async function addCategory() {
+    const name = prompt('Kategoriya nomi:');
+    if (!name) return;
+    try { await api('/admin/categories', 'POST', { name }); showToast('Qo\'shildi!'); loadCategories(); } catch (err) { showToast(err.message, 'danger'); }
+}
+
+document.querySelectorAll('.sidebar .nav-link').forEach(l => {
+    l.addEventListener('click', e => { e.preventDefault(); loadPage(l.dataset.page); });
+});
+
+loadPage('dashboard');
+</script>
+{% endblock %}

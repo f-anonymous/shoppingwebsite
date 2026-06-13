@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}Ro'yxatdan o'tish - Do'kon{% endblock %}
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-6 col-lg-5">
+            <div class="card p-4">
+                <div class="text-center mb-4">
+                    <div style="width: 64px; height: 64px; border-radius: 50%; background: rgba(202,138,4,.1); margin: 0 auto; display: flex; align-items: center; justify-content: center;">
+                        <i class="bi bi-person-plus display-5" style="color: var(--accent);"></i>
+                    </div>
+                    <h4 class="mt-3 fw-bold">Hisob yaratish</h4>
+                    <p class="text-secondary small">Ro'yxatdan o'ting va xarid qilishni boshlang</p>
+                </div>
+                <form id="registerForm">
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Username</label>
+                            <input type="text" class="form-control" name="username" required placeholder="username">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Email</label>
+                            <input type="email" class="form-control" name="email" required placeholder="email@example.com">
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Parol</label>
+                            <input type="password" class="form-control" name="password" required minlength="6" placeholder="Kamida 6 belgi">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">To'liq ism</label>
+                            <input type="text" class="form-control" name="full_name" placeholder="Ism Familya">
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Manzil</label>
+                        <input type="text" class="form-control" name="address" placeholder="Shahar, ko'cha, uy">
+                    </div>
+                    <div class="mb-4">
+                        <label class="form-label">Telefon</label>
+                        <input type="text" class="form-control" name="phone" placeholder="+998901234567">
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-lg w-100 py-2">Ro'yxatdan o'tish <i class="bi bi-arrow-right ms-1"></i></button>
+                </form>
+                <p class="text-center mt-4 mb-0 small">Hisobingiz bormi? <a href="{{ url_for('auth.login_page') }}" style="color: var(--accent); font-weight: 600; text-decoration: none;">Kirish</a></p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+document.getElementById('registerForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    const fd = new FormData(e.target);
+    try {
+        const data = await api('/auth/register', 'POST', Object.fromEntries(fd));
+        showToast('Muvaffaqiyatli ro\'yxatdan o\'tdingiz! Tizimga kiring.');
+        setTimeout(() => window.location.href = '/auth/login', 800);
+    } catch (err) { showToast(err.message, 'danger'); }
+});
+</script>
+{% endblock %}

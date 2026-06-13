@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Kirish - Do'kon{% endblock %}
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-5 col-lg-4">
+            <div class="card p-4">
+                <div class="text-center mb-4">
+                    <div style="width: 64px; height: 64px; border-radius: 50%; background: rgba(202,138,4,.1); margin: 0 auto; display: flex; align-items: center; justify-content: center;">
+                        <i class="bi bi-shop display-5" style="color: var(--accent);"></i>
+                    </div>
+                    <h4 class="mt-3 fw-bold">Xush kelibsiz</h4>
+                    <p class="text-secondary small">Hisobingizga kiring</p>
+                </div>
+                <form id="loginForm">
+                    <div class="mb-3">
+                        <label class="form-label">Username</label>
+                        <input type="text" class="form-control form-control-lg" name="username" required placeholder="Username">
+                    </div>
+                    <div class="mb-4">
+                        <label class="form-label">Parol</label>
+                        <input type="password" class="form-control form-control-lg" name="password" required placeholder="••••••••">
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-lg w-100 py-2">Kirish <i class="bi bi-arrow-right ms-1"></i></button>
+                </form>
+                <p class="text-center mt-4 mb-0 small">Hisobingiz yo'qmi? <a href="{{ url_for('auth.register_page') }}" style="color: var(--accent); font-weight: 600; text-decoration: none;">Ro'yxatdan o'tish</a></p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+document.getElementById('loginForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    const fd = new FormData(e.target);
+    try {
+        const data = await api('/auth/login', 'POST', Object.fromEntries(fd));
+        showToast('Muvaffaqiyatli kirdingiz!');
+        setTimeout(() => window.location.href = '/', 500);
+    } catch (err) { showToast(err.message, 'danger'); }
+});
+</script>
+{% endblock %}

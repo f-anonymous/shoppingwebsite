@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}Sevimlilar - Do'kon{% endblock %}
+{% block content %}
+<div class="container py-4">
+    <div class="page-header">
+        <h2><i class="bi bi-heart" style="color: var(--accent);"></i> Sevimlilar</h2>
+        <p class="text-secondary">Sizga yoqqan mahsulotlar</p>
+    </div>
+    {% if favorites %}
+    <div class="row g-4">
+        {% for f in favorites %}
+        <div class="col-md-3 col-6">
+            <div class="card h-100">
+                <div class="position-relative overflow-hidden">
+                    <img src="{{ f.product.image or 'https://placehold.co/300x200/e2e8f0/78716c?text=Mahsulot' }}" class="card-img-top" alt="{{ f.product.name }}">
+                </div>
+                <div class="card-body d-flex flex-column">
+                    <h6 class="card-title text-truncate mb-1">{{ f.product.name }}</h6>
+                    <p class="product-price mb-2">{{ "{:,.0f}".format(f.product.price) }} so'm</p>
+                    <div class="d-flex gap-2 mt-auto">
+                        <a href="{{ url_for('main.product_detail', id=f.product.id) }}" class="btn btn-outline-primary btn-sm flex-grow-1"><i class="bi bi-eye"></i> Ko'rish</a>
+                        <button class="btn btn-primary btn-sm flex-grow-1" onclick="addToCart({{ f.product.id }})"><i class="bi bi-cart-plus"></i></button>
+                        <button class="btn btn-outline-danger btn-sm" onclick="removeFav({{ f.product.id }})"><i class="bi bi-trash"></i></button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="text-center py-5">
+        <div style="width: 120px; height: 120px; border-radius: 50%; background: rgba(202,138,4,.08); margin: 0 auto 1.5rem; display: flex; align-items: center; justify-content: center;">
+            <i class="bi bi-heartbreak display-3" style="color: var(--muted);"></i>
+        </div>
+        <h4 class="mt-3">Sevimlilar bo'sh</h4>
+        <p class="text-secondary">Mahsulotlarni sevimlilarga qo'shing</p>
+        <a href="{{ url_for('main.products') }}" class="btn btn-primary mt-2 px-4">Mahsulotlar <i class="bi bi-arrow-right ms-1"></i></a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+async function addToCart(id) {
+    try { await api('/cart/add/' + id, 'POST'); showToast('Savatga qo\'shildi!'); } catch (err) { showToast(err.message, 'danger'); }
+}
+async function removeFav(id) {
+    try { await api('/favorites/remove/' + id, 'DELETE'); showToast('O\'chirildi'); location.reload(); } catch (err) { showToast(err.message, 'danger'); }
+}
+</script>
+{% endblock %}

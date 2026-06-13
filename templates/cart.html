@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block title %}Savat - Do'kon{% endblock %}
+{% block content %}
+<div class="container py-4">
+    <div class="page-header">
+        <h2><i class="bi bi-cart" style="color: var(--accent);"></i> Mening savatim</h2>
+        <p class="text-secondary">Siz tanlagan mahsulotlar</p>
+    </div>
+    {% if items %}
+    <div class="card">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead>
+                    <tr>
+                        <th style="padding-left: 1.5rem;">Mahsulot</th>
+                        <th>Narxi</th>
+                        <th>Soni</th>
+                        <th>Summa</th>
+                        <th style="padding-right: 1.5rem;"></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in items %}
+                    <tr>
+                        <td style="padding-left: 1.5rem;">
+                            <div class="d-flex align-items-center gap-3">
+                                <img src="{{ item.product.image or 'https://placehold.co/60x60/e2e8f0/78716c?text=P' }}" style="width:60px;height:60px;object-fit:cover;border-radius:12px;">
+                                <div>
+                                    <h6 class="mb-0">{{ item.product.name }}</h6>
+                                    <small class="text-secondary">#{{ item.product.id }}</small>
+                                </div>
+                            </div>
+                        </td>
+                        <td>{{ "{:,.0f}".format(item.product.price) }} so'm</td>
+                        <td>
+                            <input type="number" class="form-control form-control-sm d-inline-block" style="width:70px" value="{{ item.quantity }}" min="1" data-id="{{ item.id }}" onchange="updateQty(this)">
+                        </td>
+                        <td><strong style="color: var(--accent);">{{ "{:,.0f}".format(item.product.price * item.quantity) }} so'm</strong></td>
+                        <td style="padding-right: 1.5rem;">
+                            <button class="btn btn-outline-danger btn-sm" onclick="removeItem({{ item.id }})" style="border-radius: 8px;"><i class="bi bi-trash"></i></button>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        <div class="card-footer bg-transparent p-4">
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+                <div>
+                    <h4 class="mb-0">Jami: <span style="color: var(--accent);">{{ "{:,.0f}".format(total) }} so'm</span></h4>
+                </div>
+                <div class="d-flex gap-2">
+                    <a href="{{ url_for('main.products') }}" class="btn btn-outline-primary">Davom etish</a>
+                    <button class="btn btn-success btn-lg" onclick="placeOrder()"><i class="bi bi-bag-check"></i> Buyurtma berish</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% else %}
+    <div class="text-center py-5">
+        <div style="width: 120px; height: 120px; border-radius: 50%; background: rgba(202,138,4,.08); margin: 0 auto 1.5rem; display: flex; align-items: center; justify-content: center;">
+            <i class="bi bi-cart-x display-3" style="color: var(--muted);"></i>
+        </div>
+        <h4 class="mt-3">Savat bo'sh</h4>
+        <p class="text-secondary">Mahsulotlar qo'shing va xarid qilishni boshlang</p>
+        <a href="{{ url_for('main.products') }}" class="btn btn-primary mt-2 px-4">Mahsulotlar <i class="bi bi-arrow-right ms-1"></i></a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+async function updateQty(el) {
+    try { await api('/cart/update/' + el.dataset.id, 'PUT', { quantity: parseInt(el.value) }); location.reload(); } catch (err) { showToast(err.message, 'danger'); }
+}
+async function removeItem(id) {
+    try { await api('/cart/remove/' + id, 'DELETE'); showToast('O\'chirildi'); location.reload(); } catch (err) { showToast(err.message, 'danger'); }
+}
+async function placeOrder() {
+    try {
+        await api('/orders/place', 'POST', { shipping_address: 'Default manzil' });
+        showToast('Buyurtma berildi!');
+        setTimeout(() => window.location.href = '/orders/history', 500);
+    } catch (err) { showToast(err.message, 'danger'); }
+}
+</script>
+{% endblock %}

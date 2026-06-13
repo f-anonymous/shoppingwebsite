@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% block title %}Mahsulotlar - Do'kon{% endblock %}
+{% block content %}
+<div class="container py-4">
+    <div class="page-header">
+        <div class="row align-items-center">
+            <div class="col-md-4 mb-3 mb-md-0">
+                <h2>Barcha mahsulotlar</h2>
+                <p class="text-secondary mb-0">{{ products|length }} ta mahsulot</p>
+            </div>
+            <div class="col-md-8">
+                <form class="d-flex gap-2" id="searchForm">
+                    <select class="form-select" name="category_id" id="categoryFilter" style="max-width: 200px;">
+                        <option value="">Barcha kategoriyalar</option>
+                        {% for c in categories %}
+                        <option value="{{ c.id }}" {% if request.args.get('category_id')|string == c.id|string %}selected{% endif %}>{{ c.name }}</option>
+                        {% endfor %}
+                    </select>
+                    <div class="input-group" style="max-width: 300px;">
+                        <input type="text" class="form-control" name="search" value="{{ request.args.get('search','') }}" placeholder="Qidirish...">
+                        <button class="btn btn-primary"><i class="bi bi-search"></i></button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    <div class="row g-4">
+        {% for p in products %}
+        <div class="col-md-3 col-6">
+            <div class="card h-100">
+                <div class="position-relative overflow-hidden">
+                    <img src="{{ p.image or 'https://placehold.co/300x200/e2e8f0/78716c?text=Mahsulot' }}" class="card-img-top" alt="{{ p.name }}" style="transition: transform .4s;">
+                    {% if p.stock < 5 and p.stock > 0 %}
+                    <span class="position-absolute top-0 end-0 m-2 badge bg-warning">Ochilib qoldi</span>
+                    {% elif p.stock == 0 %}
+                    <span class="position-absolute top-0 end-0 m-2 badge bg-danger">Tugagan</span>
+                    {% endif %}
+                </div>
+                <div class="card-body d-flex flex-column">
+                    {% if p.category %}<span class="badge mb-2 align-self-start" style="background: rgba(202,138,4,.12); color: var(--accent); font-weight: 500;">{{ p.category.name }}</span>{% endif %}
+                    <h6 class="card-title text-truncate mb-1">{{ p.name }}</h6>
+                    <p class="product-price mb-1">{{ "{:,.0f}".format(p.price) }} so'm</p>
+                    <p class="small text-secondary mb-3"><i class="bi bi-box"></i> {{ p.stock }} dona</p>
+                    <div class="d-flex gap-2 mt-auto">
+                        <a href="{{ url_for('main.product_detail', id=p.id) }}" class="btn btn-outline-primary btn-sm flex-grow-1"><i class="bi bi-eye"></i> Ko'rish</a>
+                        {% if session.user_id and p.stock > 0 %}
+                        <button class="btn btn-primary btn-sm add-cart" data-id="{{ p.id }}"><i class="bi bi-cart-plus"></i></button>
+                        {% endif %}
+                        {% if session.user_id %}
+                        <button class="btn btn-outline-danger btn-sm add-fav" data-id="{{ p.id }}"><i class="bi bi-heart"></i></button>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% else %}
+        <div class="col-12 text-center py-5">
+            <i class="bi bi-inbox display-1" style="color: var(--muted);"></i>
+            <h4 class="mt-3">Mahsulot topilmadi</h4>
+            <p class="text-secondary">Boshqa qidiruv so'zini sinab ko'ring</p>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+document.getElementById('categoryFilter')?.addEventListener('change', () => document.getElementById('searchForm').submit());
+document.querySelectorAll('.add-cart').forEach(btn => {
+    btn.addEventListener('click', async function() {
+        try { await api('/cart/add/' + this.dataset.id, 'POST'); showToast('Savatga qo\'shildi!'); } catch (err) { showToast(err.message, 'danger'); }
+    });
+});
+document.querySelectorAll('.add-fav').forEach(btn => {
+    btn.addEventListener('click', async function() {
+        try { await api('/favorites/add/' + this.dataset.id, 'POST'); showToast('Sevimlilarga qo\'shildi!'); } catch (err) { showToast(err.message, 'danger'); }
+    });
+});
+</script>
+{% endblock %}
